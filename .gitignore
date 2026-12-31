@@ -9,3 +9,7 @@
 *.key
 *.p12
 *.pfx
+
+# User-uploaded files are runtime data; retain only the web-server policy file.
+/IMAGES/uploads/*
+!/IMAGES/uploads/.htaccess

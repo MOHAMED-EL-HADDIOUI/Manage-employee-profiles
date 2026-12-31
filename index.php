@@ -1,4 +1,7 @@
-<?php require_once("connexion.php"); ?>
+<?php
+require_once __DIR__ . '/connexion.php';
+require_once __DIR__ . '/security.php';
+?>
 <!doctype html>
 <html>
 <head>
@@ -76,20 +79,31 @@
 
 <div id="articles">
 <?php
-if(isset($_POST['btsubmit'])){
-	$mc=$_POST['motcle'];
-	$reqSelect="select *from personne where TRAVAIL_PERSONNE like '%$mc%'";
+$searchTerm = trim((string) ($_POST['motcle'] ?? ''));
+if (isset($_POST['btsubmit']) && $searchTerm !== '') {
+    $likeTerm = '%' . $searchTerm . '%';
+    $statement = $cnloccar->prepare(
+        'SELECT NOM_PERSONNE, PRENOM_PERSONNE, TRAVAIL_PERSONNE, VILLE_PERSONNE, PHOTO_PERSONNE
+         FROM PERSONNE
+         WHERE TRAVAIL_PERSONNE LIKE ?
+         ORDER BY NOM_PERSONNE, PRENOM_PERSONNE
+         LIMIT 50'
+    );
+    $statement->bind_param('s', $likeTerm);
+    $statement->execute();
+    $resultat = $statement->get_result();
+} else {
+    $resultat = $cnloccar->query(
+        'SELECT NOM_PERSONNE, PRENOM_PERSONNE, TRAVAIL_PERSONNE, VILLE_PERSONNE, PHOTO_PERSONNE
+         FROM PERSONNE
+         ORDER BY NOM_PERSONNE, PRENOM_PERSONNE
+         LIMIT 50'
+    );
 }
-else{
-	$reqSelect="select * from personne";	
-}
-$resultat=mysqli_query($cnloccar,$reqSelect);
-$nbr=mysqli_num_rows($resultat);
+$nbr = $resultat->num_rows;
 ?>
 <div class="w">
-<?php
-echo "<p><b>".$nbr." </b>&nbsp;Resultats de votre recherche...</p><br>";
-?>
+<p><b><?= (int) $nbr ?></b>&nbsp;Resultats de votre recherche...</p><br>
 </div>
 <?php
 while($ligne=mysqli_fetch_assoc($resultat))
@@ -97,14 +111,12 @@ while($ligne=mysqli_fetch_assoc($resultat))
 ?>
 	<div id="auto">
 		
-	    <img src="<?php echo $ligne['PHOTO_PERSONNE'];?>"/><br>
-		<b>MOM :</b><?php echo $ligne['NOM_PERSONNE']; ?><br>
-		<b>PRENOM :</b><?php echo $ligne['PRENOM_PERSONNE']; ?><br>
-		<b>TRAVAIL :</b><?php echo $ligne['TRAVAIL_PERSONNE']; ?><br>
-		<b>VILLE :</b><?php echo $ligne['VILLE_PERSONNE']; ?><br>
-		<b>GMAIL :</b><?php echo $ligne['GMAIL_PERSONNE']; ?><br>
-		<b>TEL :</b><?php echo $ligne['TEL_PERSONNE']; ?><br>
-		
+	    <img src="<?= app_escape($ligne['PHOTO_PERSONNE']) ?>" alt="Photo de profil"/><br>
+		<b>MOM :</b><?= app_escape($ligne['NOM_PERSONNE']) ?><br>
+		<b>PRENOM :</b><?= app_escape($ligne['PRENOM_PERSONNE']) ?><br>
+		<b>TRAVAIL :</b><?= app_escape($ligne['TRAVAIL_PERSONNE']) ?><br>
+		<b>VILLE :</b><?= app_escape($ligne['VILLE_PERSONNE']) ?><br>
+
 	</div>
 <?php } ?>
 </div>

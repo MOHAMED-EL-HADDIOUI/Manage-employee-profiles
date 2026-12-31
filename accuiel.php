@@ -1,4 +1,23 @@
-<?php require_once('connexion.php');  ?>
+<?php
+require_once __DIR__ . '/connexion.php';
+require_once __DIR__ . '/security.php';
+app_require_login();
+
+$profileStatement = $cnloccar->prepare(
+    'SELECT PRENOM_PERSONNE, PHOTO_PERSONNE FROM PERSONNE WHERE CIN_PERSONNE = ? LIMIT 1'
+);
+$profileStatement->bind_param('s', $_SESSION['cin']);
+$profileStatement->execute();
+$profile = $profileStatement->get_result()->fetch_assoc();
+$profileStatement->close();
+
+if (!is_array($profile)) {
+    $_SESSION = [];
+    session_destroy();
+    header('Location: login.php', true, 302);
+    exit;
+}
+?>
 <!doctype html>
 <html>
 <head>
@@ -40,14 +59,8 @@
 	<div id="globl">
 		<div id="profil">
 		<b>
-		<?php 
-	     session_start();
-		echo "Bonjour et Bienvenue ".$_SESSION['monLogin']."</br>";
-			$req="select *from personne where PRENOM_PERSONNE='".$_SESSION['monLogin']."'";
-		    $resulatat=mysqli_query($cnloccar,$req);
-			$ligne=mysqli_fetch_assoc($resulatat);
-	    ?></b>
-		    <img src="<?php echo $ligne['PHOTO_PERSONNE'];?>" class="myphoto">
+		Bonjour et Bienvenue <?= app_escape($profile['PRENOM_PERSONNE']) ?></b>
+		    <img src="<?= app_escape($profile['PHOTO_PERSONNE']) ?>" class="myphoto">
 			</br>
 		    <a href="Deconnecter.php"><b>Deconnection</b></a>
 		</div>

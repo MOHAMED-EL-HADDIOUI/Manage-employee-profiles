@@ -1,0 +1,6 @@
+# Profile uploads are data only. Do not execute uploaded scripts.
+Options -Indexes
+
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|cgi|pl|py|sh)$">
+    Require all denied
+</FilesMatch>
