@@ -40,6 +40,7 @@ jobs:
             tableaubord.php
             Deconnecter.php
             Supprimer.php
+            Ajouter.php
             index.php
             scripts/migrate-legacy-passwords.php
           )
