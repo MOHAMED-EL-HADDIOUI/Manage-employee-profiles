@@ -60,6 +60,18 @@ function app_require_login(): void
     }
 }
 
+
+function app_require_admin(): void
+{
+    app_require_login();
+
+    $adminCin = trim((string) (getenv('APP_ADMIN_CIN') ?: ''));
+    if ($adminCin === '' || !hash_equals($adminCin, (string) $_SESSION['cin'])) {
+        http_response_code(403);
+        exit('Administrator access is not configured for this account.');
+    }
+}
+
 function app_escape(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
