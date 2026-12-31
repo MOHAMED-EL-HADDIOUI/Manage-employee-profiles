@@ -18,3 +18,10 @@ CREATE TABLE PERSONNE (
 
 -- Create accounts through creation.php so passwords are always hashed.
 -- Do not place real names, contact details, or passwords in this schema file.
+
+CREATE TABLE AUTOMOBILE (
+    IMM VARCHAR(30) PRIMARY KEY NOT NULL,
+    MARQUE VARCHAR(120) NOT NULL,
+    PRIX_LOC DECIMAL(10,2) NOT NULL,
+    PHOTO VARCHAR(200) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
