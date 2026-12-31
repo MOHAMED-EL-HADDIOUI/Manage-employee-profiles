@@ -6,7 +6,9 @@ The application now reads database credentials only from process environment var
 PHP does not automatically load `.env` files; configure these values in Apache/PHP-FPM,
 your container, or the hosting provider's secret manager. Use a dedicated database
 account with only the permissions required by this application. Do not use MySQL
-`root` for the web application.
+`root` for the web application. Set `APP_ADMIN_CIN` to the CIN of the one administrator
+account allowed to use the legacy vehicle insertion page. If this variable is unset,
+that page remains unavailable.
 
 ## Existing database migration
 Before deploying the new PHP code to an existing database:
