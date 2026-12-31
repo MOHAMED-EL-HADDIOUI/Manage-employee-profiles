@@ -1,4 +1,57 @@
-<?php require_once('connexion.php');  ?>
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/connexion.php';
+require_once __DIR__ . '/security.php';
+
+app_require_admin();
+$formMessage = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btadd'])) {
+    if (!app_verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $formMessage = 'Your form expired. Please try again.';
+    } else {
+        $uploadedImage = null;
+
+        try {
+            $immatriculation = strtoupper(trim((string) ($_POST['txtImm'] ?? '')));
+            $brand = trim((string) ($_POST['txtMarque'] ?? ''));
+            $price = filter_var($_POST['txtPl'] ?? null, FILTER_VALIDATE_FLOAT);
+
+            if (!preg_match('/^[A-Z0-9 -]{2,30}$/', $immatriculation)) {
+                throw new InvalidArgumentException('Enter a valid vehicle registration.');
+            }
+            if ($brand === '' || strlen($brand) > 120) {
+                throw new InvalidArgumentException('Enter a vehicle make (up to 120 characters).');
+            }
+            if ($price === false || $price < 0 || $price > 1000000) {
+                throw new InvalidArgumentException('Enter a valid non-negative rental price.');
+            }
+
+            $uploadedImage = app_store_profile_image($_FILES['txtphoto'] ?? []);
+            $statement = $cnloccar->prepare(
+                'INSERT INTO AUTOMOBILE (IMM, MARQUE, PRIX_LOC, PHOTO) VALUES (?, ?, ?, ?)'
+            );
+            $statement->bind_param('ssds', $immatriculation, $brand, $price, $uploadedImage);
+            $statement->execute();
+            $statement->close();
+
+            $formMessage = 'Vehicle added successfully.';
+        } catch (InvalidArgumentException $exception) {
+            if (is_string($uploadedImage)) {
+                @unlink(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImage));
+            }
+            $formMessage = $exception->getMessage();
+        } catch (Throwable $exception) {
+            if (is_string($uploadedImage)) {
+                @unlink(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImage));
+            }
+            error_log('Vehicle insertion failed: ' . $exception->getMessage());
+            $formMessage = 'The vehicle could not be added. Verify the details and that its registration is unique.';
+        }
+    }
+}
+?>
 <!doctype html>
 <html>
 <head>
@@ -50,7 +103,8 @@
 	</header>
 </div><br>
 <div id ="contrainer">
-	<form name="formAdd" action="" method="post"class="formulaire" enctype="multipart/form-data">
+	<form name="formAdd" action="Ajouter.php" method="post" class="formulaire" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="<?= app_escape(app_csrf_token()) ?>">
 	<h2 align="center">Ajouter Nouvelle Voiture...</h2>
 		<label><b>Immatriculation :</b></label>
 		<input type="text" name="txtImm"class="zonetext" placeholder="Entrer Immatriculation" required>
@@ -63,25 +117,7 @@
 		<input type="submit" name="btadd" value="Ajouter"class="submit">
 		<p><a href="accuiel.php" class="submit">Tableau de Bord </a></p>
 		<label style="text-align: center;color: #960406;">
-		<?php
-		if(isset($_POST['btadd']))
-		{
-			$imm=$_POST['txtImm'];
-			$marque=$_POST['txtMarque'];
-			$prixloc=$_POST['txtPl'];
-			$image=$_FILES['txtphoto']['tmp_name'];
-			$traget="IMAGES/".$_FILES['txtphoto']['name'];
-			move_uploaded_file($image,$traget);
-			$reqAdd="INSERT INTO automobile(IMM,MARQUE,PRIX_LOC,PHOTO)VALUES('$imm','$marque','$prixloc','$traget')";
-			$resultat=mysqli_query($cnloccar,$reqAdd);
-			if($resultat)
-			{
-				echo"Insertion des donnees valides...";
-			}else{
-				echo"Echec de Insertion des donnees...";
-			}
-		}
-		?>
+		<?= app_escape($formMessage) ?>
 		</label>
 	</form>
 </div>
