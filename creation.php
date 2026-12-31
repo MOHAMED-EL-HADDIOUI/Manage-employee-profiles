@@ -1,4 +1,95 @@
-<?php require_once("connexion.php"); ?>
+<?php
+require_once __DIR__ . '/connexion.php';
+require_once __DIR__ . '/security.php';
+
+app_start_session();
+$formMessage = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btadd'])) {
+    if (!app_verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $formMessage = 'Your form expired. Please try again.';
+    } else {
+        $uploadedImage = null;
+
+        try {
+            $cin = trim((string) ($_POST['TXTCIN'] ?? ''));
+            $name = trim((string) ($_POST['TXTNOM'] ?? ''));
+            $firstName = trim((string) ($_POST['TXTPRENOM'] ?? ''));
+            $address = trim((string) ($_POST['TXTADRESSE'] ?? ''));
+            $city = trim((string) ($_POST['TXTVILLE'] ?? ''));
+            $password = (string) ($_POST['TXTPASSWORD'] ?? '');
+            $email = trim((string) ($_POST['TXTGMAIL'] ?? ''));
+            $status = trim((string) ($_POST['TXTSTATUT'] ?? ''));
+            $salaryInput = (string) ($_POST['TXTSALAIRE'] ?? '');
+            $work = trim((string) ($_POST['TXTTRAVAIL'] ?? ''));
+            $birthPlace = trim((string) ($_POST['TXTLIEU'] ?? ''));
+            $balanceInput = (string) ($_POST['TXTCOMPTE'] ?? '');
+            $birthDate = trim((string) ($_POST['TXTDATE'] ?? ''));
+            $phone = trim((string) ($_POST['TXTTEL'] ?? ''));
+
+            if (!preg_match('/^[A-Za-z0-9_-]{2,20}$/', $cin)) {
+                throw new InvalidArgumentException('Enter a valid CIN (2–20 letters or numbers).');
+            }
+            if ($name === '' || $firstName === '' || $address === '' || $city === ''
+                || $status === '' || $work === '' || $birthPlace === '' || $phone === '') {
+                throw new InvalidArgumentException('Complete all required fields.');
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Enter a valid email address.');
+            }
+            if (strlen($password) < 12 || strlen($password) > 72) {
+                throw new InvalidArgumentException('Use a password between 12 and 72 bytes.');
+            }
+
+            $salary = filter_var($salaryInput, FILTER_VALIDATE_FLOAT);
+            $balance = filter_var($balanceInput, FILTER_VALIDATE_FLOAT);
+            if ($salary === false || $balance === false || $salary < 0 || $balance < 0) {
+                throw new InvalidArgumentException('Salary and account balance must be valid non-negative numbers.');
+            }
+
+            $dateObject = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
+            if (!$dateObject || $dateObject->format('Y-m-d') !== $birthDate) {
+                throw new InvalidArgumentException('Enter a valid date of birth.');
+            }
+
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            if ($passwordHash === false) {
+                throw new RuntimeException('Password hashing failed.');
+            }
+
+            $uploadedImage = app_store_profile_image($_FILES['txtphoto'] ?? []);
+            $statement = $cnloccar->prepare(
+                'INSERT INTO PERSONNE
+                (CIN_PERSONNE, NOM_PERSONNE, PRENOM_PERSONNE, ADRESSE_PERSONNE, VILLE_PERSONNE,
+                 PASSWORD_PERSONNE, GMAIL_PERSONNE, STATUT_PERSONNE, PHOTO_PERSONNE, SALAIRE_PERSONNE,
+                 TRAVAIL_PERSONNE, LIEU_NAISSANCE, COMPTE_FINANCIER, DATE_NAISSANCE, TEL_PERSONNE)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $statement->bind_param(
+                'sssssssssds sdss',
+                $cin, $name, $firstName, $address, $city, $passwordHash, $email, $status,
+                $uploadedImage, $salary, $work, $birthPlace, $balance, $birthDate, $phone
+            );
+            $statement->execute();
+            $statement->close();
+
+            $formMessage = 'Account created. You can now sign in using your CIN.';
+        } catch (InvalidArgumentException $exception) {
+            if (is_string($uploadedImage)) {
+                @unlink(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImage));
+            }
+            $formMessage = $exception->getMessage();
+        } catch (Throwable $exception) {
+            if (is_string($uploadedImage)) {
+                @unlink(__DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $uploadedImage));
+            }
+            error_log('Account registration failed: ' . $exception->getMessage());
+            $formMessage = 'Account creation failed. Check the fields and make sure this CIN is not already registered.';
+        }
+    }
+}
+?>
+
 <!doctype html>
 <html>
 <head>
@@ -56,7 +147,8 @@
 </div>
 <br>
 <div id="contrainer">
-	<form name="formUpdate" method="post" action="" class="formulaire" enctype="multipart/form-data">
+	<form name="formUpdate" method="post" action="creation.php" class="formulaire" enctype="multipart/form-data">
+		<input type="hidden" name="csrf_token" value="<?= app_escape(app_csrf_token()) ?>">
 		<h2 align="center"><b>Creation une Compte...</b></h2>
 		<label style="margin: 30px 80px 40px 40px;"><b>NOM:</b></label>
 		<input type="text" name="TXTNOM" class="zonetext" placeholder="Entrer Le NOM ici ..."  style="margin: 20px;background-color:white;color: #003;padding: 14px 20px;margin: 8px 0 ;border: none;cursor: pointer;width: 30%;text-align: center;border-radius: 10px;"><br><br>
@@ -91,36 +183,7 @@
 		<input type="submit" name="btadd" value="Creation" style="background-color:#514F4F;color: white;padding: 14px 20px;margin: 8px 0 ;border: none;cursor: pointer;width: 50%;font-weight: bold;">
 		<p><a href="login.php" style="background-color:#514F4F;color: white;padding: 14px 20px;margin: 8px 0 ;border: none;cursor: pointer;width: 60%;font-weight: bold;">Login </a></p>
 		<label style="text-align: center;color: #960406;">
-		<?php
-	     if(isset($_POST['btadd']))
-		 {
-			 $CIN=$_POST['TXTCIN'];
-			 $NOM=$_POST['TXTNOM'];
-			 $PRENOM=$_POST['TXTPRENOM'];
-			 $SALAIRE=$_POST['TXTSALAIRE'];
-			 $TRAVAIL=$_POST['TXTTRAVAIL'];
-			 $VILLE=$_POST['TXTVILLE'];
-			 $GMAIL=$_POST['TXTGMAIL'];
-			 $STATUT=$_POST['TXTSTATUT'];
-			 $LIEU=$_POST['TXTLIEU'];
-			 $DATE=$_POST['TXTDATE'];
-			 $TEL=$_POST['TXTTEL'];
-			 $COMPTE=$_POST['TXTCOMPTE'];
-			 $ADRESSE=$_POST['TXTADRESSE'];
-			 $PASSWORD=$_POST['TXTPASSWORD'];
-			 $image=$_FILES['txtphoto']['tmp_name'];
-			 $traget="IMAGES/".$_FILES['txtphoto']['name'];
-			 move_uploaded_file($image,$traget);
-			 $reqAdd="INSERT INTO personne(CIN_PERSONNE,NOM_PERSONNE,PRENOM_PERSONNE,ADRESSE_PERSONNE,VILLE_PERSONNE,PASSWORD_PERSONNE,GMAIL_PERSONNE,STATUT_PERSONNE,PHOTO_PERSONNE,SALAIRE_PERSONNE,TRAVAIL_PERSONNE,LIEU_NAISSANCE,COMPTE_FINANCIER,DATE_NAISSANCE,TEL_PERSONNE) VALUES('$CIN','$NOM','$PRENOM'      ,'$ADRESSE','$VILLE','$PASSWORD','$GMAIL','$STATUT' ,'$traget','$SALAIRE','$TRAVAIL','$LIEU','$COMPTE','$DATE','$TEL')"; 
-			 $resultat=mysqli_query($cnloccar,$reqAdd);
-			if($resultat)
-			{
-				echo"Creation de compte valides...";
-			}else{
-				echo"Echec de Creation de compte...";
-			}
-		 }
-	    ?>
+		<?= app_escape($formMessage) ?>
 		</label>
 	</form>
 </div>
