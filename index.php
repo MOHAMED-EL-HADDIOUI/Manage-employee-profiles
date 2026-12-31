@@ -116,7 +116,7 @@ while($ligne=mysqli_fetch_assoc($resultat))
 		<b>PRENOM :</b><?= app_escape($ligne['PRENOM_PERSONNE']) ?><br>
 		<b>TRAVAIL :</b><?= app_escape($ligne['TRAVAIL_PERSONNE']) ?><br>
 		<b>VILLE :</b><?= app_escape($ligne['VILLE_PERSONNE']) ?><br>
-""""		
+
 	</div>
 <?php } ?>
 </div>
