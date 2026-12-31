@@ -15,10 +15,11 @@ Before deploying the new PHP code to an existing database:
 
 1. Take a verified backup.
 2. Run `migrations/20261231_password_hash_column.sql` to widen the password column.
-3. Configure the database environment variables.
-4. Run `php scripts/migrate-legacy-passwords.php` from the repository root. This
+3. If you use the legacy vehicle insertion page, run `migrations/20261231_create_automobile_table.sql`.
+4. Configure the database environment variables, including `APP_ADMIN_CIN` for the administrator account.
+5. Run `php scripts/migrate-legacy-passwords.php` from the repository root. This
    CLI-only script hashes legacy plaintext password values in one transaction.
-5. Deploy the application code and verify a test account can sign in.
+6. Deploy the application code and verify a test account can sign in.
 
 The login handler also upgrades a legacy plaintext password after a successful
 login as a fallback. The CLI migration is preferred so plaintext values are not
