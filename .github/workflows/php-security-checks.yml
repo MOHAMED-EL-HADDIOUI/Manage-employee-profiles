@@ -1,0 +1,52 @@
+name: PHP security checks
+
+on:
+  push:
+    branches:
+      - security/hardening-php-auth-20261231
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, fileinfo
+          coverage: none
+
+      - name: Lint changed PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            connexion.php
+            security.php
+            login.php
+            creation.php
+            oublie.php
+            Modifier.php
+            accuiel.php
+            tableaubord.php
+            Deconnecter.php
+            Supprimer.php
+            index.php
+            scripts/migrate-legacy-passwords.php
+          )
+          for file in "${files[@]}"; do
+            php -l "$file"
+          done
+
+      - name: Run security regression checks
+        shell: bash
+        run: bash scripts/security-smoke-checks.sh
