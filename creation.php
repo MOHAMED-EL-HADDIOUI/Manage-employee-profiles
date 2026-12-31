@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btadd'])) {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $statement->bind_param(
-                'sssssssssds sdss',
+                'sssssssssdssdss',
                 $cin, $name, $firstName, $address, $city, $passwordHash, $email, $status,
                 $uploadedImage, $salary, $work, $birthPlace, $balance, $birthDate, $phone
             );
